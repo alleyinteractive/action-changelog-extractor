@@ -203,6 +203,25 @@ describe('parseChangelog', () => {
       )
     })
 
+    test('contents keeps intro text and sections in source order', () => {
+      const results = parseChangelog(`## v1.0.0
+
+Intro paragraph.
+
+### Fixed
+
+- A bug.
+
+### Added
+
+- A feature.
+`)
+
+      expect(results[0].contents).toBe(
+        'Intro paragraph.\n\n### Fixed\n\n- A bug.\n\n### Added\n\n- A feature.'
+      )
+    })
+
     test('sections maintain markdown formatting', () => {
       const results = parseChangelog(sampleChangelog, '1.14.0')
 
@@ -408,6 +427,75 @@ for improved stability and error handling
         'Modified error handling throughout the application to provide more detailed feedback to users.'
       )
       expect(results[0].sections.changed).toContain('Cleaned up unused code.')
+    })
+
+    test('leaves fenced code blocks untouched', () => {
+      const changelog = `## v1.0.0
+
+- **Breaking:** Something changed.
+
+  Restore the previous behavior with:
+
+  \`\`\`php
+  add_action( 'hook', fn ( $request ) => $request )
+  add_filter( 'other_hook', '__return_false' )
+  \`\`\`
+
+- Another change.
+
+~~~
+plain
+fence
+~~~
+`
+      const results = parseChangelog(changelog)
+
+      expect(results[0].sections.general).toBe(
+        `- **Breaking:** Something changed.
+
+  Restore the previous behavior with:
+
+  \`\`\`php
+  add_action( 'hook', fn ( $request ) => $request )
+  add_filter( 'other_hook', '__return_false' )
+  \`\`\`
+
+- Another change.
+
+~~~
+plain
+fence
+~~~`
+      )
+    })
+
+    test('leaves tables, indented code, and HTML blocks untouched', () => {
+      const body = `| Hook | Type |
+| ---- | ---- |
+| a    | b    |
+
+    indented
+    code
+
+<details>
+<summary>More</summary>
+</details>`
+      const results = parseChangelog(`## v1.0.0\n\n${body}\n`)
+
+      expect(results[0].sections.general).toBe(body)
+    })
+
+    test('preserves hard line breaks', () => {
+      const body = 'Two spaces  \nbreak and backslash\\\nbreak.'
+      const results = parseChangelog(`## v1.0.0\n\n${body}\n`)
+
+      expect(results[0].sections.general).toBe(body)
+    })
+
+    test('unwraps wrapped lines inside blockquotes', () => {
+      const results = parseChangelog('## v1.0.0\n\n> Wrapped\n> quote.\n')
+
+      expect(results[0].sections.general).toBe('> Wrapped quote.')
     })
   })
 
