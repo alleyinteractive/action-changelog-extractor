@@ -15,7 +15,7 @@ import fs from 'fs'
 import path from 'path'
 import { parseChangelog } from './parser.js'
 
-function printUsage() {
+function printUsage(): void {
   console.log(`
 Usage: npx @alleyinteractive/changelog-extractor [options]
 
@@ -55,7 +55,7 @@ if (fileIndex !== -1 && args[fileIndex + 1]) {
 }
 
 // Parse version option
-let versionArg = null
+let versionArg: string | null = null
 const versionIndex = args.findIndex(
   (arg) => arg === '-v' || arg === '--version'
 )
@@ -157,6 +157,9 @@ try {
     process.stdout.write(JSON.stringify(results, null, 2) + '\n')
   }
 } catch (error) {
-  console.error('❌ Error parsing changelog:', error.message)
+  console.error(
+    '❌ Error parsing changelog:',
+    error instanceof Error ? error.message : error
+  )
   process.exit(1)
 }

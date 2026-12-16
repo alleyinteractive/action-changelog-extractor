@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest'
 import { parseChangelog } from '../src/parser.js'
 
 // Sample changelog content based on Mantle Framework format

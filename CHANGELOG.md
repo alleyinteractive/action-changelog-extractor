@@ -9,6 +9,9 @@ This library adheres to [Semantic Versioning](https://semver.org/) and
   and hard line breaks are no longer joined onto one line.
 - Keep sections and intro text in the order they appear in the changelog in
   `contents`, instead of re-sorting them.
+- Convert the package to TypeScript and ship type definitions.
+- Fix importing the package: it resolved to the action bundle instead of
+  exporting `parseChangelog`.
 
 ## 0.4.1
 

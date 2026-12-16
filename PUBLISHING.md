@@ -43,4 +43,6 @@ changelog-extractor
 ## GitHub Action
 
 The GitHub Action in this repository will continue to work alongside the NPM
-package. The action uses the parser from `src/parser.js` directly.
+package. Both are built from the TypeScript in `src/`: `npm run compile` emits
+`lib/` for the NPM package (run automatically on publish), and `npm run package`
+also bundles `dist/` for the action.

@@ -3,22 +3,25 @@
   "version": "0.4.1",
   "type": "module",
   "description": "Parse and extract structured information from Keep a Changelog formatted changelogs",
-  "main": "src/parser.js",
+  "main": "lib/parser.js",
   "bin": {
-    "changelog-extractor": "./src/cli.js"
+    "changelog-extractor": "./lib/cli.js"
   },
   "scripts": {
     "build": "npm run prettier && npm run package",
+    "compile": "tsc -p tsconfig.build.json",
     "fix-and-build": "npm run prettier:fix && npm run package",
-    "package:watch": "npm run package -- --watch",
-    "package": "npx rollup --config rollup.config.js",
+    "package": "npm run compile && npx rollup --config rollup.config.js",
+    "package:watch": "tsc -p tsconfig.build.json --watch & npx rollup --config rollup.config.js --watch",
+    "prepack": "npm run compile",
     "prepublishOnly": "npm test",
-    "prettier:fix": "npx prettier --write .",
     "prettier": "npx prettier --check .",
+    "prettier:fix": "npx prettier --write .",
     "release:major": "npm version major && npm publish --access public && git push --follow-tags",
     "release:minor": "npm version minor && npm publish --access public && git push --follow-tags",
     "release:patch": "npm version patch && npm publish --access public && git push --follow-tags",
-    "test": "NODE_OPTIONS=--experimental-vm-modules NODE_NO_WARNINGS=1 npx jest"
+    "test": "vitest run",
+    "typecheck": "tsc"
   },
   "keywords": [
     "changelog",
@@ -39,31 +42,34 @@
   },
   "homepage": "https://github.com/alleyinteractive/action-changelog-extractor#readme",
   "files": [
-    "src/",
+    "lib/",
     "dist/",
-    "cli.js",
     "action.yml",
     "README.md",
     "LICENSE"
   ],
   "exports": {
-    ".": "./dist/index.js"
+    ".": {
+      "types": "./lib/parser.d.ts",
+      "default": "./lib/parser.js"
+    }
   },
   "devDependencies": {
-    "@jest/globals": "^30.2.0",
     "@rollup/plugin-commonjs": "^29.0.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
-    "@types/jest": "^29.5.12",
-    "@types/node": "^20.11.24",
-    "jest": "^30.2.0",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^24.19.5",
     "prettier": "^3.6.2",
     "prettier-eslint": "^16.4.2",
-    "rollup": "^4.53.3"
+    "rollup": "^4.53.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@actions/core": "^1.10.1",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm": "^3.1.0",
     "micromark-extension-gfm": "^3.0.0"
-  }
+  },
+  "types": "lib/parser.d.ts"
 }
