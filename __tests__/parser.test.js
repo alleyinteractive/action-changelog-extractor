@@ -409,6 +409,46 @@ for improved stability and error handling
       )
       expect(results[0].sections.changed).toContain('Cleaned up unused code.')
     })
+
+    test('leaves fenced code blocks untouched', () => {
+      const changelog = `## v1.0.0
+
+- **Breaking:** Something changed.
+
+  Restore the previous behavior with:
+
+  \`\`\`php
+  add_action( 'hook', fn ( $request ) => $request )
+  add_filter( 'other_hook', '__return_false' )
+  \`\`\`
+
+- Another change.
+
+~~~
+plain
+fence
+~~~
+`
+      const results = parseChangelog(changelog)
+
+      expect(results[0].sections.general).toBe(
+        `- **Breaking:** Something changed.
+
+  Restore the previous behavior with:
+
+  \`\`\`php
+  add_action( 'hook', fn ( $request ) => $request )
+  add_filter( 'other_hook', '__return_false' )
+  \`\`\`
+
+- Another change.
+
+~~~
+plain
+fence
+~~~`
+      )
+    })
   })
 
   describe('output structure', () => {

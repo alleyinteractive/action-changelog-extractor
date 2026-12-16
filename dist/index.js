@@ -27257,9 +27257,22 @@ var coreExports = requireCore();
 function unwrapText(text) {
   const lines = text.split('\n');
   const unwrappedLines = [];
+  const isFence = (line) => /^(```|~~~)/.test(line.trim());
+  let inFence = false;
 
   for (let i = 0; i < lines.length; i++) {
     let currentLine = lines[i];
+
+    if (isFence(currentLine)) {
+      inFence = !inFence;
+      unwrappedLines.push(currentLine);
+      continue
+    }
+
+    if (inFence) {
+      unwrappedLines.push(currentLine);
+      continue
+    }
 
     // Skip empty lines - preserve them as-is
     if (currentLine.trim() === '') {
@@ -27273,7 +27286,7 @@ function unwrapText(text) {
       const nextLine = lines[j];
 
       // Stop if next line is empty
-      if (nextLine.trim() === '') {
+      if (nextLine.trim() === '' || isFence(nextLine)) {
         break
       }
 
