@@ -10,6 +10,7 @@ This library adheres to [Semantic Versioning](https://semver.org/) and
 - Keep sections and intro text in the order they appear in the changelog in
   `contents`, instead of re-sorting them.
 - Convert the package to TypeScript and ship type definitions.
+- Require Node 22 or newer.
 - Fix importing the package: it resolved to the action bundle instead of
   exporting `parseChangelog`.
 

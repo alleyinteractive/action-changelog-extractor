@@ -43984,11 +43984,10 @@ function parseChangelog(changelogContent, version = null) {
     const versionRegex = /^##\s+\[?v?(\d+\.\d+\.\d+(?:-[^\s\]]+)?|\d{4}-\d{2}-\d{2})\]?\s*(?:-\s*(.*))?$/;
     // Regex to match section headers: ### Added, ### Changed, etc.
     const sectionRegex = /^###\s+(.+)$/;
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
+    for (const line of lines) {
         // Check for version header
-        const versionMatch = line.match(versionRegex);
-        if (versionMatch) {
+        const versionName = versionRegex.exec(line)?.[1];
+        if (versionName) {
             // Save previous version if exists
             if (currentVersion) {
                 saveCurrentSection();
@@ -43997,7 +43996,7 @@ function parseChangelog(changelogContent, version = null) {
             }
             // Start new version
             currentVersion = {
-                name: versionMatch[1], // Version without 'v' prefix
+                name: versionName, // Version without 'v' prefix
                 sections: {},
                 contents: ''
             };
@@ -44007,8 +44006,8 @@ function parseChangelog(changelogContent, version = null) {
             continue;
         }
         // Check for section header
-        const sectionMatch = line.match(sectionRegex);
-        if (sectionMatch && currentVersion) {
+        const sectionName = sectionRegex.exec(line)?.[1];
+        if (sectionName && currentVersion) {
             // If we have general content, save it before starting a new section
             if (generalContent.length > 0) {
                 saveGeneralContent();
@@ -44016,7 +44015,7 @@ function parseChangelog(changelogContent, version = null) {
             // Save previous section if exists
             saveCurrentSection();
             // Start new section
-            currentSection = sectionMatch[1].toLowerCase();
+            currentSection = sectionName.toLowerCase();
             currentSectionContent = [];
             continue;
         }
@@ -44041,12 +44040,10 @@ function parseChangelog(changelogContent, version = null) {
     function saveCurrentSection() {
         if (currentVersion && currentSection && currentSectionContent.length > 0) {
             // Trim empty lines from start and end
-            while (currentSectionContent.length > 0 &&
-                currentSectionContent[0].trim() === '') {
+            while (currentSectionContent[0]?.trim() === '') {
                 currentSectionContent.shift();
             }
-            while (currentSectionContent.length > 0 &&
-                currentSectionContent[currentSectionContent.length - 1].trim() === '') {
+            while (currentSectionContent.at(-1)?.trim() === '') {
                 currentSectionContent.pop();
             }
             const content = currentSectionContent.join('\n');
@@ -44062,11 +44059,10 @@ function parseChangelog(changelogContent, version = null) {
         if (currentVersion && generalContent.length > 0) {
             // Trim empty lines from start and end
             let trimmedContent = [...generalContent];
-            while (trimmedContent.length > 0 && trimmedContent[0].trim() === '') {
+            while (trimmedContent[0]?.trim() === '') {
                 trimmedContent.shift();
             }
-            while (trimmedContent.length > 0 &&
-                trimmedContent[trimmedContent.length - 1].trim() === '') {
+            while (trimmedContent.at(-1)?.trim() === '') {
                 trimmedContent.pop();
             }
             const content = trimmedContent.join('\n');

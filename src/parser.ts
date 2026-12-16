@@ -75,12 +75,10 @@ export function parseChangelog(
   // Regex to match section headers: ### Added, ### Changed, etc.
   const sectionRegex = /^###\s+(.+)$/
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-
+  for (const line of lines) {
     // Check for version header
-    const versionMatch = line.match(versionRegex)
-    if (versionMatch) {
+    const versionName = versionRegex.exec(line)?.[1]
+    if (versionName) {
       // Save previous version if exists
       if (currentVersion) {
         saveCurrentSection()
@@ -90,7 +88,7 @@ export function parseChangelog(
 
       // Start new version
       currentVersion = {
-        name: versionMatch[1], // Version without 'v' prefix
+        name: versionName, // Version without 'v' prefix
         sections: {},
         contents: ''
       }
@@ -101,8 +99,8 @@ export function parseChangelog(
     }
 
     // Check for section header
-    const sectionMatch = line.match(sectionRegex)
-    if (sectionMatch && currentVersion) {
+    const sectionName = sectionRegex.exec(line)?.[1]
+    if (sectionName && currentVersion) {
       // If we have general content, save it before starting a new section
       if (generalContent.length > 0) {
         saveGeneralContent()
@@ -112,7 +110,7 @@ export function parseChangelog(
       saveCurrentSection()
 
       // Start new section
-      currentSection = sectionMatch[1].toLowerCase()
+      currentSection = sectionName.toLowerCase()
       currentSectionContent = []
       continue
     }
@@ -139,16 +137,10 @@ export function parseChangelog(
   function saveCurrentSection() {
     if (currentVersion && currentSection && currentSectionContent.length > 0) {
       // Trim empty lines from start and end
-      while (
-        currentSectionContent.length > 0 &&
-        currentSectionContent[0].trim() === ''
-      ) {
+      while (currentSectionContent[0]?.trim() === '') {
         currentSectionContent.shift()
       }
-      while (
-        currentSectionContent.length > 0 &&
-        currentSectionContent[currentSectionContent.length - 1].trim() === ''
-      ) {
+      while (currentSectionContent.at(-1)?.trim() === '') {
         currentSectionContent.pop()
       }
 
@@ -166,13 +158,10 @@ export function parseChangelog(
     if (currentVersion && generalContent.length > 0) {
       // Trim empty lines from start and end
       let trimmedContent = [...generalContent]
-      while (trimmedContent.length > 0 && trimmedContent[0].trim() === '') {
+      while (trimmedContent[0]?.trim() === '') {
         trimmedContent.shift()
       }
-      while (
-        trimmedContent.length > 0 &&
-        trimmedContent[trimmedContent.length - 1].trim() === ''
-      ) {
+      while (trimmedContent.at(-1)?.trim() === '') {
         trimmedContent.pop()
       }
 

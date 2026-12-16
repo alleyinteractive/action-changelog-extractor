@@ -34,6 +34,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Lint package
+        run: npm run lint:package
+
       - name: Run prettier check
         run: npm run prettier
 

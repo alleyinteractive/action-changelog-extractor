@@ -47,30 +47,15 @@ if (args.includes('--help') || args.includes('-h')) {
 
 const listMode = args.includes('-l') || args.includes('--list')
 
-// Parse file option
-let changelogFile = 'CHANGELOG.md'
-const fileIndex = args.findIndex((arg) => arg === '-f' || arg === '--file')
-if (fileIndex !== -1 && args[fileIndex + 1]) {
-  changelogFile = args[fileIndex + 1]
+function optionValue(...names: string[]): string | undefined {
+  const index = args.findIndex((arg) => names.includes(arg))
+  return index === -1 ? undefined : args[index + 1]
 }
 
-// Parse version option
-let versionArg: string | null = null
-const versionIndex = args.findIndex(
-  (arg) => arg === '-v' || arg === '--version'
-)
-if (versionIndex !== -1 && args[versionIndex + 1]) {
-  versionArg = args[versionIndex + 1]
-}
-
+const changelogFile = optionValue('-f', '--file') || 'CHANGELOG.md'
+const versionArg = optionValue('-v', '--version') || null
 const version = versionArg
-
-// Parse format option.
-let format = 'json'
-const formatIndex = args.findIndex((arg) => arg === '--format')
-if (formatIndex !== -1 && args[formatIndex + 1]) {
-  format = args[formatIndex + 1].toLowerCase()
-}
+const format = (optionValue('--format') || 'json').toLowerCase()
 
 if (!['json', 'dump', 'text'].includes(format)) {
   console.error(
