@@ -1,94 +1,46 @@
+import { fromMarkdown } from 'mdast-util-from-markdown'
+import { gfmFromMarkdown } from 'mdast-util-gfm'
+import { gfm } from 'micromark-extension-gfm'
+
 /**
- * Unwrap text that has been wrapped across multiple lines.
- * This fixes changelog text that has been hard-wrapped for readability
- * but should flow as continuous text.
+ * Join hard-wrapped lines back into flowing paragraphs. Only soft line breaks
+ * in text are joined; code, tables, HTML and hard line breaks are kept as-is.
  *
- * @param {string} text - The text content to unwrap
- * @returns {string} The unwrapped text
+ * @param {string} text - The markdown content to unwrap
+ * @returns {string} The unwrapped markdown
  */
 function unwrapText(text) {
-  const lines = text.split('\n')
-  const unwrappedLines = []
-  const isFence = (line) => /^(```|~~~)/.test(line.trim())
-  let inFence = false
+  const tree = fromMarkdown(text, {
+    extensions: [gfm()],
+    mdastExtensions: [gfmFromMarkdown()]
+  })
 
-  for (let i = 0; i < lines.length; i++) {
-    let currentLine = lines[i]
-
-    if (isFence(currentLine)) {
-      inFence = !inFence
-      unwrappedLines.push(currentLine)
-      continue
-    }
-
-    if (inFence) {
-      unwrappedLines.push(currentLine)
-      continue
-    }
-
-    // Skip empty lines - preserve them as-is
-    if (currentLine.trim() === '') {
-      unwrappedLines.push(currentLine)
-      continue
-    }
-
-    // Collect continuation lines
-    let j = i + 1
-    while (j < lines.length) {
-      const nextLine = lines[j]
-
-      // Stop if next line is empty
-      if (nextLine.trim() === '' || isFence(nextLine)) {
-        break
+  const softBreaks = []
+  const collect = (node) => {
+    if (node.type === 'text') {
+      for (
+        let i = node.position.start.offset;
+        i < node.position.end.offset;
+        i++
+      ) {
+        if (text[i] === '\n') softBreaks.push(i)
       }
-
-      const trimmedCurrent = currentLine.trim()
-      const trimmedNext = nextLine.trim()
-
-      // Don't unwrap if current line looks like it ends a sentence/item
-      const endsWithPunctuation = /[.!?:;]$/.test(trimmedCurrent)
-      const endsWithCode = /`$/.test(trimmedCurrent)
-      const endsWithBullet = /[-*+]\s*$/.test(trimmedCurrent)
-
-      // Don't unwrap if next line starts a new bullet point, section, or sentence
-      const startsWithBullet = /^[-*+]\s/.test(trimmedNext)
-      const startsWithNumber = /^\d+\.\s/.test(trimmedNext)
-      const startsWithMarkdown = /^[#>]/.test(trimmedNext)
-
-      // More nuanced check for new sentences
-      const prevEndsWithContinuation =
-        /[,&]$/.test(trimmedCurrent) ||
-        /\b(and|or|but|with|for|to|from|in|on|at|by)$/.test(trimmedCurrent)
-      const startsWithCapitalNewSentence =
-        /^[A-Z]/.test(trimmedNext) &&
-        !prevEndsWithContinuation &&
-        endsWithPunctuation
-
-      // Determine if we should unwrap this line with the next
-      const shouldUnwrap =
-        !endsWithPunctuation &&
-        !endsWithCode &&
-        !endsWithBullet &&
-        !startsWithBullet &&
-        !startsWithNumber &&
-        !startsWithCapitalNewSentence &&
-        !startsWithMarkdown
-
-      if (shouldUnwrap) {
-        // Join the lines, preserving the original indentation of the first line
-        // but removing indentation from continuation lines
-        currentLine = currentLine + ' ' + trimmedNext
-        j++ // Move to next line
-      } else {
-        break // Stop unwrapping
-      }
+    } else {
+      node.children?.forEach(collect)
     }
+  }
+  collect(tree)
 
-    unwrappedLines.push(currentLine)
-    i = j - 1 // Skip the lines we've consumed (j-1 because for loop will increment)
+  let result = ''
+  let last = 0
+  for (const at of softBreaks) {
+    // The next line's indentation and blockquote markers can fall outside the text node.
+    const prefix = text.slice(at + 1).match(/^[ \t>]*/)[0]
+    result += text.slice(last, at).replace(/[ \t]*\r?$/, '') + ' '
+    last = at + 1 + prefix.length
   }
 
-  return unwrappedLines.join('\n')
+  return result + text.slice(last)
 }
 
 /**
@@ -224,43 +176,14 @@ export function parseChangelog(changelogContent, version = null) {
     }
   }
 
-  // Build contents for each version (all sections combined)
   for (const ver of versions) {
-    const contentParts = []
-
-    // Order sections in conventional order, with general at the end
-    const sectionOrder = [
-      'added',
-      'changed',
-      'deprecated',
-      'removed',
-      'fixed',
-      'security'
-    ]
-
-    for (const sectionName of sectionOrder) {
-      if (ver.sections[sectionName]) {
-        contentParts.push(
-          `### ${sectionName.charAt(0).toUpperCase() + sectionName.slice(1)}\n\n${ver.sections[sectionName]}`
-        )
-      }
-    }
-
-    // Add any sections not in the standard order (except 'general')
-    for (const [sectionName, sectionContent] of Object.entries(ver.sections)) {
-      if (!sectionOrder.includes(sectionName) && sectionName !== 'general') {
-        contentParts.push(
-          `### ${sectionName.charAt(0).toUpperCase() + sectionName.slice(1)}\n\n${sectionContent}`
-        )
-      }
-    }
-
-    // Add general section last if it exists (without a header since it's raw content)
-    if (ver.sections['general']) {
-      contentParts.push(ver.sections['general'])
-    }
-
-    ver.contents = contentParts.join('\n\n')
+    ver.contents = Object.entries(ver.sections)
+      .map(([sectionName, sectionContent]) =>
+        sectionName === 'general'
+          ? sectionContent
+          : `### ${sectionName.charAt(0).toUpperCase() + sectionName.slice(1)}\n\n${sectionContent}`
+      )
+      .join('\n\n')
   }
 
   // Filter by specific version if requested

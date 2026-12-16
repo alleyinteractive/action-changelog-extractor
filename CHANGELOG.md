@@ -3,6 +3,13 @@
 This library adheres to [Semantic Versioning](https://semver.org/) and
 [Keep a CHANGELOG](https://keepachangelog.com/en/1.0.0/).
 
+## 0.5.0
+
+- Unwrap hard-wrapped lines with a markdown parser, so code blocks, tables, HTML
+  and hard line breaks are no longer joined onto one line.
+- Keep sections and intro text in the order they appear in the changelog in
+  `contents`, instead of re-sorting them.
+
 ## 0.4.1
 
 - Parse date version headings (`## 2026-10-16`) and bracketed Keep a Changelog

@@ -203,6 +203,25 @@ describe('parseChangelog', () => {
       )
     })
 
+    test('contents keeps intro text and sections in source order', () => {
+      const results = parseChangelog(`## v1.0.0
+
+Intro paragraph.
+
+### Fixed
+
+- A bug.
+
+### Added
+
+- A feature.
+`)
+
+      expect(results[0].contents).toBe(
+        'Intro paragraph.\n\n### Fixed\n\n- A bug.\n\n### Added\n\n- A feature.'
+      )
+    })
+
     test('sections maintain markdown formatting', () => {
       const results = parseChangelog(sampleChangelog, '1.14.0')
 
@@ -448,6 +467,35 @@ plain
 fence
 ~~~`
       )
+    })
+
+    test('leaves tables, indented code, and HTML blocks untouched', () => {
+      const body = `| Hook | Type |
+| ---- | ---- |
+| a    | b    |
+
+    indented
+    code
+
+<details>
+<summary>More</summary>
+</details>`
+      const results = parseChangelog(`## v1.0.0\n\n${body}\n`)
+
+      expect(results[0].sections.general).toBe(body)
+    })
+
+    test('preserves hard line breaks', () => {
+      const body = 'Two spaces  \nbreak and backslash\\\nbreak.'
+      const results = parseChangelog(`## v1.0.0\n\n${body}\n`)
+
+      expect(results[0].sections.general).toBe(body)
+    })
+
+    test('unwraps wrapped lines inside blockquotes', () => {
+      const results = parseChangelog('## v1.0.0\n\n> Wrapped\n> quote.\n')
+
+      expect(results[0].sections.general).toBe('> Wrapped quote.')
     })
   })
 
