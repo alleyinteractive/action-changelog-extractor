@@ -3,7 +3,7 @@
 This library adheres to [Semantic Versioning](https://semver.org/) and
 [Keep a CHANGELOG](https://keepachangelog.com/en/1.0.0/).
 
-## 0.5.0
+## 1.0.0
 
 - Unwrap hard-wrapped lines with a markdown parser, so code blocks, tables, HTML
   and hard line breaks are no longer joined onto one line.
@@ -11,6 +11,8 @@ This library adheres to [Semantic Versioning](https://semver.org/) and
   `contents`, instead of re-sorting them.
 - Convert the package to TypeScript and ship type definitions.
 - Require Node 22 or newer.
+- Keep a floating `v1` major tag pointed at the latest 1.x release, so
+  `alleyinteractive/action-changelog-extractor@v1` picks up every 1.x release.
 - Fix importing the package: it resolved to the action bundle instead of
   exporting `parseChangelog`.
 
