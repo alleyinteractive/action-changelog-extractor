@@ -6,7 +6,7 @@ import { parseChangelog } from './parser.js'
 /**
  * Main action entry point
  */
-export async function run() {
+export async function run(): Promise<void> {
   try {
     const changelogPath = core.getInput('changelog-path') || 'CHANGELOG.md'
     const versionInput = core.getInput('version')
@@ -45,6 +45,6 @@ export async function run() {
       )
     }
   } catch (error) {
-    core.setFailed(error.message)
+    core.setFailed(error instanceof Error ? error.message : String(error))
   }
 }

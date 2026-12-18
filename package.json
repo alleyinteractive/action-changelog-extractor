@@ -3,22 +3,44 @@
   "version": "0.4.1",
   "type": "module",
   "description": "Parse and extract structured information from Keep a Changelog formatted changelogs",
-  "main": "src/parser.js",
+  "main": "lib/parser.js",
+  "types": "lib/parser.d.ts",
   "bin": {
-    "changelog-extractor": "./src/cli.js"
+    "changelog-extractor": "./lib/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/parser.d.ts",
+      "default": "./lib/parser.js"
+    }
+  },
+  "files": [
+    "lib/",
+    "src/",
+    "dist/",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
   },
   "scripts": {
     "build": "npm run prettier && npm run package",
+    "compile": "tsc -p tsconfig.build.json",
     "fix-and-build": "npm run prettier:fix && npm run package",
-    "package:watch": "npm run package -- --watch",
-    "package": "npx rollup --config rollup.config.js",
+    "lint:package": "npm run compile && publint && attw --pack --profile esm-only",
+    "package": "npm run compile && npx rollup --config rollup.config.js",
+    "package:watch": "tsc -p tsconfig.build.json --watch & npx rollup --config rollup.config.js --watch",
+    "prepack": "npm run compile",
     "prepublishOnly": "npm test",
-    "prettier:fix": "npx prettier --write .",
     "prettier": "npx prettier --check .",
+    "prettier:fix": "npx prettier --write .",
     "release:major": "npm version major && npm publish --access public && git push --follow-tags",
     "release:minor": "npm version minor && npm publish --access public && git push --follow-tags",
     "release:patch": "npm version patch && npm publish --access public && git push --follow-tags",
-    "test": "NODE_OPTIONS=--experimental-vm-modules NODE_NO_WARNINGS=1 npx jest"
+    "test": "vitest run --typecheck",
+    "typecheck": "tsc"
   },
   "keywords": [
     "changelog",
@@ -32,33 +54,25 @@
   "license": "GPL-3.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/alleyinteractive/action-changelog-extractor.git"
+    "url": "git+https://github.com/alleyinteractive/action-changelog-extractor.git"
   },
   "bugs": {
     "url": "https://github.com/alleyinteractive/action-changelog-extractor/issues"
   },
   "homepage": "https://github.com/alleyinteractive/action-changelog-extractor#readme",
-  "files": [
-    "src/",
-    "dist/",
-    "cli.js",
-    "action.yml",
-    "README.md",
-    "LICENSE"
-  ],
-  "exports": {
-    ".": "./dist/index.js"
-  },
   "devDependencies": {
-    "@jest/globals": "^30.2.0",
+    "@alleyinteractive/tsconfig": "^0.3.0",
+    "@arethetypeswrong/cli": "^0.18.6",
     "@rollup/plugin-commonjs": "^29.0.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
-    "@types/jest": "^29.5.12",
-    "@types/node": "^20.11.24",
-    "jest": "^30.2.0",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^24.19.5",
     "prettier": "^3.6.2",
     "prettier-eslint": "^16.4.2",
-    "rollup": "^4.53.3"
+    "publint": "^0.3.25",
+    "rollup": "^4.53.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@actions/core": "^1.10.1",

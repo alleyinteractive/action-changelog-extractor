@@ -1,32 +1,40 @@
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmFromMarkdown } from 'mdast-util-gfm'
 import { gfm } from 'micromark-extension-gfm'
+import type { Nodes } from 'mdast'
+
+/**
+ * One version's entry from a changelog.
+ */
+export interface ChangelogVersion {
+  /** Version without a `v` prefix, e.g. `1.14.0`, or a date heading such as `2026-10-16`. */
+  name: string
+  /** Section content keyed by lowercased heading; text before any heading is under `general`. */
+  sections: Record<string, string>
+  /** The version's full markdown body, sections in source order. */
+  contents: string
+}
 
 /**
  * Join hard-wrapped lines back into flowing paragraphs. Only soft line breaks
  * in text are joined; code, tables, HTML and hard line breaks are kept as-is.
- *
- * @param {string} text - The markdown content to unwrap
- * @returns {string} The unwrapped markdown
  */
-function unwrapText(text) {
+function unwrapText(text: string): string {
   const tree = fromMarkdown(text, {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()]
   })
 
-  const softBreaks = []
-  const collect = (node) => {
+  const softBreaks: number[] = []
+  const collect = (node: Nodes): void => {
     if (node.type === 'text') {
-      for (
-        let i = node.position.start.offset;
-        i < node.position.end.offset;
-        i++
-      ) {
+      const start = node.position?.start.offset ?? 0
+      const end = node.position?.end.offset ?? 0
+      for (let i = start; i < end; i++) {
         if (text[i] === '\n') softBreaks.push(i)
       }
-    } else {
-      node.children?.forEach(collect)
+    } else if ('children' in node) {
+      node.children.forEach(collect)
     }
   }
   collect(tree)
@@ -35,7 +43,7 @@ function unwrapText(text) {
   let last = 0
   for (const at of softBreaks) {
     // The next line's indentation and blockquote markers can fall outside the text node.
-    const prefix = text.slice(at + 1).match(/^[ \t>]*/)[0]
+    const prefix = /^[ \t>]*/.exec(text.slice(at + 1))?.[0] ?? ''
     result += text.slice(last, at).replace(/[ \t]*\r?$/, '') + ' '
     last = at + 1 + prefix.length
   }
@@ -46,18 +54,20 @@ function unwrapText(text) {
 /**
  * Parse a Keep a Changelog formatted changelog file.
  *
- * @param {string} changelogContent - The raw markdown content of the changelog
- * @param {string|null} version - Specific version to extract (e.g., "v1.14.0" or "1.14.0"), or null/undefined for all versions
- * @returns {Array<{name: string, sections: Object, contents: string}>} Array of version objects
+ * @param changelogContent - The raw markdown content of the changelog
+ * @param version - Version to extract (e.g. "v1.14.0" or "1.14.0"); omit for all versions
  */
-export function parseChangelog(changelogContent, version = null) {
-  const versions = []
+export function parseChangelog(
+  changelogContent: string,
+  version: string | null = null
+): ChangelogVersion[] {
+  const versions: ChangelogVersion[] = []
   const lines = changelogContent.split('\n')
 
-  let currentVersion = null
-  let currentSection = null
-  let currentSectionContent = []
-  let generalContent = [] // Content without section headers
+  let currentVersion: ChangelogVersion | null = null
+  let currentSection: string | null = null
+  let currentSectionContent: string[] = []
+  let generalContent: string[] = [] // Content without section headers
 
   // Regex to match version headers: ## v1.14.0, ## [1.14.0] - 2024-04-29, or ## 2024-04-29
   const versionRegex =
@@ -65,12 +75,10 @@ export function parseChangelog(changelogContent, version = null) {
   // Regex to match section headers: ### Added, ### Changed, etc.
   const sectionRegex = /^###\s+(.+)$/
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-
+  for (const line of lines) {
     // Check for version header
-    const versionMatch = line.match(versionRegex)
-    if (versionMatch) {
+    const versionName = versionRegex.exec(line)?.[1]
+    if (versionName) {
       // Save previous version if exists
       if (currentVersion) {
         saveCurrentSection()
@@ -80,7 +88,7 @@ export function parseChangelog(changelogContent, version = null) {
 
       // Start new version
       currentVersion = {
-        name: versionMatch[1], // Version without 'v' prefix
+        name: versionName, // Version without 'v' prefix
         sections: {},
         contents: ''
       }
@@ -91,8 +99,8 @@ export function parseChangelog(changelogContent, version = null) {
     }
 
     // Check for section header
-    const sectionMatch = line.match(sectionRegex)
-    if (sectionMatch && currentVersion) {
+    const sectionName = sectionRegex.exec(line)?.[1]
+    if (sectionName && currentVersion) {
       // If we have general content, save it before starting a new section
       if (generalContent.length > 0) {
         saveGeneralContent()
@@ -102,7 +110,7 @@ export function parseChangelog(changelogContent, version = null) {
       saveCurrentSection()
 
       // Start new section
-      currentSection = sectionMatch[1].toLowerCase()
+      currentSection = sectionName.toLowerCase()
       currentSectionContent = []
       continue
     }
@@ -129,16 +137,10 @@ export function parseChangelog(changelogContent, version = null) {
   function saveCurrentSection() {
     if (currentVersion && currentSection && currentSectionContent.length > 0) {
       // Trim empty lines from start and end
-      while (
-        currentSectionContent.length > 0 &&
-        currentSectionContent[0].trim() === ''
-      ) {
+      while (currentSectionContent[0]?.trim() === '') {
         currentSectionContent.shift()
       }
-      while (
-        currentSectionContent.length > 0 &&
-        currentSectionContent[currentSectionContent.length - 1].trim() === ''
-      ) {
+      while (currentSectionContent.at(-1)?.trim() === '') {
         currentSectionContent.pop()
       }
 
@@ -156,13 +158,10 @@ export function parseChangelog(changelogContent, version = null) {
     if (currentVersion && generalContent.length > 0) {
       // Trim empty lines from start and end
       let trimmedContent = [...generalContent]
-      while (trimmedContent.length > 0 && trimmedContent[0].trim() === '') {
+      while (trimmedContent[0]?.trim() === '') {
         trimmedContent.shift()
       }
-      while (
-        trimmedContent.length > 0 &&
-        trimmedContent[trimmedContent.length - 1].trim() === ''
-      ) {
+      while (trimmedContent.at(-1)?.trim() === '') {
         trimmedContent.pop()
       }
 
